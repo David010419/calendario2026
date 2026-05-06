@@ -237,7 +237,9 @@ header p {
 
 .stats {
     display: flex;
-    gap: 2rem;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    justify-content: center;
 }
 
 .stat-item {
@@ -448,6 +450,15 @@ header p {
     .stats {
         justify-content: center;
         gap: 1rem;
+        width: 100%;
+    }
+    
+    .stat-value {
+        font-size: 1.2rem;
+    }
+
+    .stat-label {
+        font-size: 0.7rem;
     }
 
     .calendar-grid {
