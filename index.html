@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calendario 2026 - Planificador de Vacaciones Premium</title>
+    <meta name="description"
+        content="Planifica tus vacaciones de 2026 con este calendario interactivo premium. Selecciona días, marca fines de semana y organiza tu año de forma visual.">
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="background-blobs">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <main class="container">
+        <header>
+            <h1>Calendario 2026</h1>
+        </header>
+
+        <section class="toolbar glass">
+            <div class="category-manager">
+                <div class="category-header">
+                    <span class="label">Categorías / Leyenda:</span>
+                    <button id="add-category-btn" class="icon-btn" title="Añadir Categoría">+</button>
+                </div>
+                <div id="categories-container" class="colors">
+                    <!-- Dynamic categories will be injected here -->
+                </div>
+            </div>
+
+            <div class="stats" id="stats-container">
+                <!-- Dynamic stats will be injected here -->
+            </div>
+
+            <div class="actions">
+                <button id="eraser-btn" class="action-btn secondary">Modo Borrador</button>
+                <button id="clear-all" class="action-btn secondary">Limpiar Todo</button>
+                <button id="import-btn" class="action-btn secondary">Importar JSON</button>
+                <button id="export-btn" class="action-btn primary">Exportar JSON</button>
+                <input type="file" id="import-input" style="display: none;" accept=".json">
+            </div>
+        </section>
+
+        <!-- New Category Modal -->
+        <div id="category-modal" class="modal">
+            <div class="modal-content glass">
+                <h3>Nueva Categoría</h3>
+                <div class="form-group">
+                    <label>Nombre:</label>
+                    <input type="text" id="cat-name" placeholder="Ej: Vacaciones Playa">
+                </div>
+                <div class="form-group">
+                    <label>Color:</label>
+                    <input type="color" id="cat-color" value="#8b5cf6">
+                </div>
+                <div class="modal-actions">
+                    <button id="cancel-cat" class="action-btn secondary">Cancelar</button>
+                    <button id="save-cat" class="action-btn primary">Guardar</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="calendar-grid" class="calendar-grid">
+            <!-- Months will be injected here -->
+        </div>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
