@@ -365,6 +365,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Comparator Logic
     const comparadorGrid = document.getElementById('comparador-grid');
     const refreshCompareBtn = document.getElementById('refresh-compare');
+    const compareFilter = document.getElementById('compare-filter');
 
     const COLOR_BOTH = '#10b981'; // Green
     const COLOR_DAVID = '#3b82f6'; // Blue
@@ -411,8 +412,26 @@ document.addEventListener('DOMContentLoaded', () => {
                 dayEl.textContent = day;
                 
                 const dateKey = `${year}-${month + 1}-${day}`;
-                const hasDavid = !!appDavid.selectedDays[dateKey];
-                const hasBela = !!appBela.selectedDays[dateKey];
+                const filterVal = compareFilter.value;
+                
+                let hasDavid = false;
+                let hasBela = false;
+
+                const davidCatId = appDavid.selectedDays[dateKey];
+                if (davidCatId) {
+                    const cat = appDavid.categories.find(c => c.id === davidCatId);
+                    if (filterVal === 'ALL' || (cat && cat.name === filterVal)) {
+                        hasDavid = true;
+                    }
+                }
+
+                const belaCatId = appBela.selectedDays[dateKey];
+                if (belaCatId) {
+                    const cat = appBela.categories.find(c => c.id === belaCatId);
+                    if (filterVal === 'ALL' || (cat && cat.name === filterVal)) {
+                        hasBela = true;
+                    }
+                }
 
                 if (hasDavid && hasBela) {
                     dayEl.classList.add('selected');
@@ -433,11 +452,37 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    function updateCompareOptions() {
+        const currentVal = compareFilter.value;
+        const names = new Set();
+        
+        appDavid.categories.forEach(c => names.add(c.name));
+        appBela.categories.forEach(c => names.add(c.name));
+        
+        compareFilter.innerHTML = '<option value="ALL">Todas las etiquetas</option>';
+        
+        Array.from(names).sort().forEach(name => {
+            const option = document.createElement('option');
+            option.value = name;
+            option.textContent = name;
+            compareFilter.appendChild(option);
+        });
+        
+        // Restore value if it still exists
+        if (names.has(currentVal)) {
+            compareFilter.value = currentVal;
+        } else {
+            compareFilter.value = 'ALL';
+        }
+    }
+
     function updateComparator() {
+        updateCompareOptions();
         renderComparatorCalendar();
     }
 
     refreshCompareBtn.addEventListener('click', updateComparator);
+    compareFilter.addEventListener('change', renderComparatorCalendar);
 
     // Initial render of comparator
     updateComparator();
