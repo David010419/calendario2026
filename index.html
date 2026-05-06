@@ -20,58 +20,138 @@
         <div class="blob blob-3"></div>
     </div>
 
-    <main class="container">
+    <header class="main-header">
+        <h1>Planificador 2026</h1>
+        <p>David & Bela</p>
+    </header>
+
+    <div class="apps-container">
+        <!-- APP DAVID -->
+        <main class="container calendar-app" id="app-david">
+            <header>
+                <h2>Calendario DAVID</h2>
+            </header>
+
+            <section class="toolbar glass">
+                <div class="category-manager">
+                    <div class="category-header">
+                        <span class="label">Categorías / Leyenda:</span>
+                        <button class="icon-btn add-category-btn" title="Añadir Categoría">+</button>
+                    </div>
+                    <div class="colors categories-container">
+                        <!-- Dynamic categories will be injected here -->
+                    </div>
+                </div>
+
+                <div class="stats stats-container">
+                    <!-- Dynamic stats will be injected here -->
+                </div>
+
+                <div class="actions">
+                    <button class="action-btn secondary eraser-btn">Modo Borrador</button>
+                    <button class="action-btn secondary clear-all-btn">Limpiar Todo</button>
+                    <button class="action-btn secondary import-btn">Importar JSON</button>
+                    <button class="action-btn primary export-btn">Exportar JSON</button>
+                    <input type="file" class="import-input" style="display: none;" accept=".json">
+                </div>
+            </section>
+
+            <div class="calendar-grid">
+                <!-- Months will be injected here -->
+            </div>
+        </main>
+
+        <!-- APP BELA -->
+        <main class="container calendar-app" id="app-bela">
+            <header>
+                <h2>Calendario BELA</h2>
+            </header>
+
+            <section class="toolbar glass">
+                <div class="category-manager">
+                    <div class="category-header">
+                        <span class="label">Categorías / Leyenda:</span>
+                        <button class="icon-btn add-category-btn" title="Añadir Categoría">+</button>
+                    </div>
+                    <div class="colors categories-container">
+                        <!-- Dynamic categories will be injected here -->
+                    </div>
+                </div>
+
+                <div class="stats stats-container">
+                    <!-- Dynamic stats will be injected here -->
+                </div>
+
+                <div class="actions">
+                    <button class="action-btn secondary eraser-btn">Modo Borrador</button>
+                    <button class="action-btn secondary clear-all-btn">Limpiar Todo</button>
+                    <button class="action-btn secondary import-btn">Importar JSON</button>
+                    <button class="action-btn primary export-btn">Exportar JSON</button>
+                    <input type="file" class="import-input" style="display: none;" accept=".json">
+                </div>
+            </section>
+
+            <div class="calendar-grid">
+                <!-- Months will be injected here -->
+            </div>
+        </main>
+    </div>
+
+    <!-- COMPARADOR -->
+    <section class="container calendar-app comparador" id="app-comparador">
         <header>
-            <h1>Calendario 2026</h1>
+            <h2>Comparador de Planes</h2>
+            <p>Visualiza coincidencias y diferencias</p>
         </header>
 
         <section class="toolbar glass">
             <div class="category-manager">
                 <div class="category-header">
-                    <span class="label">Categorías / Leyenda:</span>
-                    <button id="add-category-btn" class="icon-btn" title="Añadir Categoría">+</button>
+                    <span class="label">Leyenda del Comparador:</span>
                 </div>
-                <div id="categories-container" class="colors">
-                    <!-- Dynamic categories will be injected here -->
+                <div class="colors">
+                    <div class="color-item">
+                        <div class="color-btn" style="--btn-color: #10b981;"></div>
+                        <span class="color-name">Coinciden (Ambos)</span>
+                    </div>
+                    <div class="color-item">
+                        <div class="color-btn" style="--btn-color: #3b82f6;"></div>
+                        <span class="color-name">Solo David</span>
+                    </div>
+                    <div class="color-item">
+                        <div class="color-btn" style="--btn-color: #d946ef;"></div>
+                        <span class="color-name">Solo Bela</span>
+                    </div>
                 </div>
             </div>
-
-            <div class="stats" id="stats-container">
-                <!-- Dynamic stats will be injected here -->
-            </div>
-
             <div class="actions">
-                <button id="eraser-btn" class="action-btn secondary">Modo Borrador</button>
-                <button id="clear-all" class="action-btn secondary">Limpiar Todo</button>
-                <button id="import-btn" class="action-btn secondary">Importar JSON</button>
-                <button id="export-btn" class="action-btn primary">Exportar JSON</button>
-                <input type="file" id="import-input" style="display: none;" accept=".json">
+                <button id="refresh-compare" class="action-btn primary">Actualizar Comparador</button>
             </div>
         </section>
 
-        <!-- New Category Modal -->
-        <div id="category-modal" class="modal">
-            <div class="modal-content glass">
-                <h3>Nueva Categoría</h3>
-                <div class="form-group">
-                    <label>Nombre:</label>
-                    <input type="text" id="cat-name" placeholder="Ej: Vacaciones Playa">
-                </div>
-                <div class="form-group">
-                    <label>Color:</label>
-                    <input type="color" id="cat-color" value="#8b5cf6">
-                </div>
-                <div class="modal-actions">
-                    <button id="cancel-cat" class="action-btn secondary">Cancelar</button>
-                    <button id="save-cat" class="action-btn primary">Guardar</button>
-                </div>
-            </div>
-        </div>
-
-        <div id="calendar-grid" class="calendar-grid">
+        <div class="calendar-grid" id="comparador-grid">
             <!-- Months will be injected here -->
         </div>
-    </main>
+    </section>
+
+    <!-- New Category Modal (Shared) -->
+    <div id="category-modal" class="modal">
+        <div class="modal-content glass">
+            <h3>Nueva Categoría</h3>
+            <div class="form-group">
+                <label>Nombre:</label>
+                <input type="text" id="cat-name" placeholder="Ej: Vacaciones Playa">
+            </div>
+            <div class="form-group">
+                <label>Color:</label>
+                <input type="color" id="cat-color" value="#8b5cf6">
+            </div>
+            <div class="modal-actions">
+                <button id="cancel-cat" class="action-btn secondary">Cancelar</button>
+                <button id="save-cat" class="action-btn primary">Guardar</button>
+            </div>
+        </div>
+    </div>
 
     <script src="app.js"></script>
 </body>

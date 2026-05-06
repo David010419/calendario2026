@@ -1,112 +1,386 @@
 document.addEventListener('DOMContentLoaded', () => {
     const year = 2026;
-    const calendarGrid = document.getElementById('calendar-grid');
-    const statsContainer = document.getElementById('stats-container');
-    const categoriesContainer = document.getElementById('categories-container');
-    
-    // Modal elements
-    const modal = document.getElementById('category-modal');
-    const modalTitle = modal.querySelector('h3');
-    const addCatBtn = document.getElementById('add-category-btn');
-    const cancelCatBtn = document.getElementById('cancel-cat');
-    const saveCatBtn = document.getElementById('save-cat');
-    const catNameInput = document.getElementById('cat-name');
-    const catColorInput = document.getElementById('cat-color');
-    
-    const clearAllBtn = document.getElementById('clear-all');
-    const eraserBtn = document.getElementById('eraser-btn');
-
-    // State
-    let categories = JSON.parse(localStorage.getItem('calendarCategories2026')) || [
-        { id: 'cat-vac', name: 'Vacaciones', color: '#10b981' },
-        { id: 'cat-hol', name: 'Festivos', color: '#f59e0b' },
-        { id: 'cat-per', name: 'Personal', color: '#3b82f6' }
-    ];
-    let selectedDays = JSON.parse(localStorage.getItem('selectedDays2026')) || {};
-    let activeCategoryId = categories[0].id;
-    let editingCategoryId = null;
-    let isEraserMode = false;
-
     const monthNames = [
         "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
         "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
     ];
-
     const dayNames = ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"];
 
-    function init() {
-        renderCategories();
-        renderCalendar();
-        updateStats();
-        setupEventListeners();
-    }
+    // Shared Modal
+    const modal = document.getElementById('category-modal');
+    const modalTitle = modal.querySelector('h3');
+    const cancelCatBtn = document.getElementById('cancel-cat');
+    const saveCatBtn = document.getElementById('save-cat');
+    const catNameInput = document.getElementById('cat-name');
+    const catColorInput = document.getElementById('cat-color');
+    let activeModalInstance = null; // To know which instance opened the modal
 
-    function renderCategories() {
-        categoriesContainer.innerHTML = '';
-        
-        categories.forEach(cat => {
-            const catItem = document.createElement('div');
-            catItem.className = `color-item ${(!isEraserMode && cat.id === activeCategoryId) ? 'active' : ''}`;
+    class CalendarInstance {
+        constructor(id, name) {
+            this.id = id;
+            this.name = name;
+            this.container = document.getElementById(`app-${id}`);
             
-            const colorCircle = document.createElement('div');
-            colorCircle.className = 'color-btn';
-            colorCircle.style.setProperty('--btn-color', cat.color);
+            // DOM Elements
+            this.calendarGrid = this.container.querySelector('.calendar-grid');
+            this.statsContainer = this.container.querySelector('.stats-container');
+            this.categoriesContainer = this.container.querySelector('.categories-container');
+            this.addCatBtn = this.container.querySelector('.add-category-btn');
+            this.clearAllBtn = this.container.querySelector('.clear-all-btn');
+            this.eraserBtn = this.container.querySelector('.eraser-btn');
+            this.importBtn = this.container.querySelector('.import-btn');
+            this.exportBtn = this.container.querySelector('.export-btn');
+            this.importInput = this.container.querySelector('.import-input');
+
+            // State
+            this.storageCatKey = `${id}_calendarCategories2026`;
+            this.storageDaysKey = `${id}_selectedDays2026`;
             
-            const nameSpan = document.createElement('span');
-            nameSpan.className = 'color-name';
-            nameSpan.textContent = cat.name;
+            this.categories = JSON.parse(localStorage.getItem(this.storageCatKey)) || [
+                { id: `cat-vac-${id}`, name: 'Vacaciones', color: '#10b981' },
+                { id: `cat-hol-${id}`, name: 'Festivos', color: '#f59e0b' }
+            ];
+            this.selectedDays = JSON.parse(localStorage.getItem(this.storageDaysKey)) || {};
+            this.activeCategoryId = this.categories.length > 0 ? this.categories[0].id : null;
+            this.editingCategoryId = null;
+            this.isEraserMode = false;
 
-            const editBtn = document.createElement('button');
-            editBtn.className = 'edit-cat-btn';
-            editBtn.innerHTML = '✎';
-            editBtn.title = 'Editar';
-            editBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                openEditModal(cat);
-            });
-
-            catItem.appendChild(colorCircle);
-            catItem.appendChild(nameSpan);
-            catItem.appendChild(editBtn);
-            
-            catItem.addEventListener('click', () => {
-                isEraserMode = false;
-                eraserBtn.classList.remove('active');
-                activeCategoryId = cat.id;
-                document.querySelectorAll('.color-item').forEach(i => i.classList.remove('active'));
-                catItem.classList.add('active');
-            });
-
-            categoriesContainer.appendChild(catItem);
-        });
-    }
-
-    function openEditModal(cat = null) {
-        if (cat) {
-            modalTitle.textContent = 'Editar Categoría';
-            catNameInput.value = cat.name;
-            catColorInput.value = cat.color;
-            editingCategoryId = cat.id;
-        } else {
-            modalTitle.textContent = 'Nueva Categoría';
-            catNameInput.value = '';
-            catColorInput.value = '#8b5cf6';
-            editingCategoryId = null;
+            this.init();
         }
-        modal.classList.add('active');
+
+        init() {
+            this.renderCategories();
+            this.renderCalendar();
+            this.updateStats();
+            this.setupEventListeners();
+        }
+
+        renderCategories() {
+            this.categoriesContainer.innerHTML = '';
+            
+            this.categories.forEach(cat => {
+                const catItem = document.createElement('div');
+                catItem.className = `color-item ${(!this.isEraserMode && cat.id === this.activeCategoryId) ? 'active' : ''}`;
+                
+                const colorCircle = document.createElement('div');
+                colorCircle.className = 'color-btn';
+                colorCircle.style.setProperty('--btn-color', cat.color);
+                
+                const nameSpan = document.createElement('span');
+                nameSpan.className = 'color-name';
+                nameSpan.textContent = cat.name;
+
+                const editBtn = document.createElement('button');
+                editBtn.className = 'edit-cat-btn';
+                editBtn.innerHTML = '✎';
+                editBtn.title = 'Editar';
+                editBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    this.openEditModal(cat);
+                });
+
+                catItem.appendChild(colorCircle);
+                catItem.appendChild(nameSpan);
+                catItem.appendChild(editBtn);
+                
+                catItem.addEventListener('click', () => {
+                    this.isEraserMode = false;
+                    this.eraserBtn.classList.remove('active');
+                    this.activeCategoryId = cat.id;
+                    this.categoriesContainer.querySelectorAll('.color-item').forEach(i => i.classList.remove('active'));
+                    catItem.classList.add('active');
+                });
+
+                this.categoriesContainer.appendChild(catItem);
+            });
+        }
+
+        openEditModal(cat = null) {
+            activeModalInstance = this;
+            if (cat) {
+                modalTitle.textContent = 'Editar Categoría';
+                catNameInput.value = cat.name;
+                catColorInput.value = cat.color;
+                this.editingCategoryId = cat.id;
+            } else {
+                modalTitle.textContent = 'Nueva Categoría';
+                catNameInput.value = '';
+                catColorInput.value = '#8b5cf6';
+                this.editingCategoryId = null;
+            }
+            modal.classList.add('active');
+        }
+
+        renderCalendar() {
+            this.calendarGrid.innerHTML = '';
+            
+            for (let month = 0; month < 12; month++) {
+                const monthCard = document.createElement('div');
+                monthCard.className = 'month-card glass';
+                
+                const monthNameEl = document.createElement('div');
+                monthNameEl.className = 'month-name';
+                monthNameEl.textContent = monthNames[month];
+                monthCard.appendChild(monthNameEl);
+
+                const daysHeader = document.createElement('div');
+                daysHeader.className = 'days-header';
+                dayNames.forEach(day => {
+                    const dayNameEl = document.createElement('div');
+                    dayNameEl.className = 'day-name';
+                    dayNameEl.textContent = day;
+                    daysHeader.appendChild(dayNameEl);
+                });
+                monthCard.appendChild(daysHeader);
+
+                const daysGrid = document.createElement('div');
+                daysGrid.className = 'days-grid';
+                
+                const firstDay = new Date(year, month, 1).getDay();
+                const startingPoint = firstDay === 0 ? 6 : firstDay - 1;
+                const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+                for (let i = 0; i < startingPoint; i++) {
+                    const emptyDay = document.createElement('div');
+                    emptyDay.className = 'day empty';
+                    daysGrid.appendChild(emptyDay);
+                }
+
+                for (let day = 1; day <= daysInMonth; day++) {
+                    const dayEl = document.createElement('div');
+                    dayEl.className = 'day';
+                    dayEl.textContent = day;
+                    
+                    const dateKey = `${year}-${month + 1}-${day}`;
+                    const dayOfWeek = new Date(year, month, day).getDay();
+                    
+                    if (dayOfWeek === 0 || dayOfWeek === 6) {
+                        dayEl.classList.add('weekend');
+                    }
+
+                    if (this.selectedDays[dateKey]) {
+                        const cat = this.categories.find(c => c.id === this.selectedDays[dateKey]);
+                        if (cat) {
+                            this.applySelectionStyle(dayEl, cat.color);
+                        }
+                    }
+
+                    dayEl.addEventListener('click', () => this.toggleDay(dayEl, dateKey));
+                    daysGrid.appendChild(dayEl);
+                }
+
+                monthCard.appendChild(daysGrid);
+                this.calendarGrid.appendChild(monthCard);
+            }
+        }
+
+        applySelectionStyle(el, color) {
+            el.classList.add('selected');
+            el.style.setProperty('--selected-color', color);
+        }
+
+        removeSelectionStyle(el) {
+            el.classList.remove('selected');
+            el.style.removeProperty('--selected-color');
+        }
+
+        toggleDay(el, dateKey) {
+            if (this.isEraserMode) {
+                if (this.selectedDays[dateKey]) {
+                    delete this.selectedDays[dateKey];
+                    this.removeSelectionStyle(el);
+                }
+            } else {
+                const activeCat = this.categories.find(c => c.id === this.activeCategoryId);
+                if (!activeCat) return;
+
+                if (this.selectedDays[dateKey] === this.activeCategoryId) {
+                    delete this.selectedDays[dateKey];
+                    this.removeSelectionStyle(el);
+                } else {
+                    this.selectedDays[dateKey] = this.activeCategoryId;
+                    this.applySelectionStyle(el, activeCat.color);
+                }
+            }
+            
+            this.saveData();
+            this.updateStats();
+            
+            // Auto update comparator if visible
+            updateComparator();
+        }
+
+        updateStats() {
+            if (!this.statsContainer) return;
+            this.statsContainer.innerHTML = '';
+            
+            const counts = {};
+            this.categories.forEach(cat => counts[cat.id] = 0);
+            
+            Object.values(this.selectedDays).forEach(catId => {
+                if (counts[catId] !== undefined) {
+                    counts[catId]++;
+                }
+            });
+
+            this.categories.forEach(cat => {
+                const statItem = document.createElement('div');
+                statItem.className = 'stat-item';
+                
+                const statValue = document.createElement('span');
+                statValue.className = 'stat-value';
+                statValue.style.color = cat.color;
+                statValue.textContent = counts[cat.id];
+                
+                const statLabel = document.createElement('span');
+                statLabel.className = 'stat-label';
+                statLabel.textContent = cat.name;
+                
+                statItem.appendChild(statValue);
+                statItem.appendChild(statLabel);
+                this.statsContainer.appendChild(statItem);
+            });
+        }
+
+        saveData() {
+            localStorage.setItem(this.storageDaysKey, JSON.stringify(this.selectedDays));
+            localStorage.setItem(this.storageCatKey, JSON.stringify(this.categories));
+        }
+
+        setupEventListeners() {
+            this.addCatBtn.addEventListener('click', () => this.openEditModal());
+
+            this.eraserBtn.addEventListener('click', () => {
+                this.isEraserMode = !this.isEraserMode;
+                if (this.isEraserMode) {
+                    this.eraserBtn.classList.add('active');
+                    this.categoriesContainer.querySelectorAll('.color-item').forEach(i => i.classList.remove('active'));
+                } else {
+                    this.eraserBtn.classList.remove('active');
+                    this.renderCategories();
+                }
+            });
+
+            this.clearAllBtn.addEventListener('click', () => {
+                if (confirm(`¿Borrar todas las selecciones de ${this.name}?`)) {
+                    this.selectedDays = {};
+                    this.saveData();
+                    this.renderCalendar();
+                    this.updateStats();
+                    updateComparator();
+                }
+            });
+
+            this.importBtn.addEventListener('click', () => {
+                this.importInput.click();
+            });
+
+            this.importInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    try {
+                        const importedData = JSON.parse(event.target.result);
+                        if (importedData.selectedDays && importedData.categories) {
+                            if (confirm(`Esto reemplazará los datos de ${this.name}. ¿Continuar?`)) {
+                                this.selectedDays = importedData.selectedDays;
+                                this.categories = importedData.categories;
+                                this.activeCategoryId = this.categories.length > 0 ? this.categories[0].id : null;
+                                
+                                this.saveData();
+                                this.renderCategories();
+                                this.renderCalendar();
+                                this.updateStats();
+                                updateComparator();
+                            }
+                        } else {
+                            alert('El archivo JSON no tiene el formato correcto.');
+                        }
+                    } catch (err) {
+                        alert('Error al leer el archivo JSON.');
+                    }
+                };
+                reader.readAsText(file);
+                e.target.value = '';
+            });
+
+            this.exportBtn.addEventListener('click', () => {
+                const exportData = {
+                    year: 2026,
+                    owner: this.name,
+                    categories: this.categories,
+                    selectedDays: this.selectedDays
+                };
+                const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportData, null, 2));
+                const downloadAnchorNode = document.createElement('a');
+                downloadAnchorNode.setAttribute("href", dataStr);
+                downloadAnchorNode.setAttribute("download", `calendario_${this.id}_2026.json`);
+                document.body.appendChild(downloadAnchorNode);
+                downloadAnchorNode.click();
+                downloadAnchorNode.remove();
+            });
+        }
+
+        saveModalCategory(name, color) {
+            if (this.editingCategoryId) {
+                const cat = this.categories.find(c => c.id === this.editingCategoryId);
+                if (cat) {
+                    cat.name = name;
+                    cat.color = color;
+                }
+            } else {
+                const newCat = {
+                    id: `cat-${Date.now()}-${this.id}`,
+                    name: name,
+                    color: color
+                };
+                this.categories.push(newCat);
+                this.activeCategoryId = newCat.id;
+            }
+            this.renderCategories();
+            this.renderCalendar();
+            this.saveData();
+            this.updateStats();
+        }
     }
 
-    function renderCalendar() {
-        calendarGrid.innerHTML = '';
+    // Modal Event Listeners
+    cancelCatBtn.addEventListener('click', () => modal.classList.remove('active'));
+    
+    saveCatBtn.addEventListener('click', () => {
+        const name = catNameInput.value.trim();
+        const color = catColorInput.value;
+        if (name && activeModalInstance) {
+            activeModalInstance.saveModalCategory(name, color);
+            modal.classList.remove('active');
+        }
+    });
+
+    // Instances
+    const appDavid = new CalendarInstance('david', 'David');
+    const appBela = new CalendarInstance('bela', 'Bela');
+
+    // Comparator Logic
+    const comparadorGrid = document.getElementById('comparador-grid');
+    const refreshCompareBtn = document.getElementById('refresh-compare');
+
+    const COLOR_BOTH = '#10b981'; // Green
+    const COLOR_DAVID = '#3b82f6'; // Blue
+    const COLOR_BELA = '#d946ef'; // Fuchsia
+
+    function renderComparatorCalendar() {
+        comparadorGrid.innerHTML = '';
         
         for (let month = 0; month < 12; month++) {
             const monthCard = document.createElement('div');
             monthCard.className = 'month-card glass';
             
-            const monthName = document.createElement('div');
-            monthName.className = 'month-name';
-            monthName.textContent = monthNames[month];
-            monthCard.appendChild(monthName);
+            const monthNameEl = document.createElement('div');
+            monthNameEl.className = 'month-name';
+            monthNameEl.textContent = monthNames[month];
+            monthCard.appendChild(monthNameEl);
 
             const daysHeader = document.createElement('div');
             daysHeader.className = 'days-header';
@@ -137,203 +411,34 @@ document.addEventListener('DOMContentLoaded', () => {
                 dayEl.textContent = day;
                 
                 const dateKey = `${year}-${month + 1}-${day}`;
-                const dayOfWeek = new Date(year, month, day).getDay();
-                
-                if (dayOfWeek === 0 || dayOfWeek === 6) {
-                    dayEl.classList.add('weekend');
+                const hasDavid = !!appDavid.selectedDays[dateKey];
+                const hasBela = !!appBela.selectedDays[dateKey];
+
+                if (hasDavid && hasBela) {
+                    dayEl.classList.add('selected');
+                    dayEl.style.setProperty('--selected-color', COLOR_BOTH);
+                } else if (hasDavid) {
+                    dayEl.classList.add('selected');
+                    dayEl.style.setProperty('--selected-color', COLOR_DAVID);
+                } else if (hasBela) {
+                    dayEl.classList.add('selected');
+                    dayEl.style.setProperty('--selected-color', COLOR_BELA);
                 }
 
-                if (selectedDays[dateKey]) {
-                    const cat = categories.find(c => c.id === selectedDays[dateKey]);
-                    if (cat) {
-                        applySelectionStyle(dayEl, cat.color);
-                    }
-                }
-
-                dayEl.addEventListener('click', () => toggleDay(dayEl, dateKey));
                 daysGrid.appendChild(dayEl);
             }
 
             monthCard.appendChild(daysGrid);
-            calendarGrid.appendChild(monthCard);
+            comparadorGrid.appendChild(monthCard);
         }
     }
 
-    function applySelectionStyle(el, color) {
-        el.classList.add('selected');
-        el.style.setProperty('--selected-color', color);
+    function updateComparator() {
+        renderComparatorCalendar();
     }
 
-    function removeSelectionStyle(el) {
-        el.classList.remove('selected');
-        el.style.removeProperty('--selected-color');
-    }
+    refreshCompareBtn.addEventListener('click', updateComparator);
 
-    function toggleDay(el, dateKey) {
-        if (isEraserMode) {
-            if (selectedDays[dateKey]) {
-                delete selectedDays[dateKey];
-                removeSelectionStyle(el);
-            }
-        } else {
-            const activeCat = categories.find(c => c.id === activeCategoryId);
-            if (!activeCat) return;
-
-            if (selectedDays[dateKey] === activeCategoryId) {
-                delete selectedDays[dateKey];
-                removeSelectionStyle(el);
-            } else {
-                selectedDays[dateKey] = activeCategoryId;
-                applySelectionStyle(el, activeCat.color);
-            }
-        }
-        
-        saveData();
-        updateStats();
-    }
-
-    function updateStats() {
-        if (!statsContainer) return;
-        statsContainer.innerHTML = '';
-        
-        // Calculate counts
-        const counts = {};
-        categories.forEach(cat => counts[cat.id] = 0);
-        
-        Object.values(selectedDays).forEach(catId => {
-            if (counts[catId] !== undefined) {
-                counts[catId]++;
-            }
-        });
-
-        // Render stats
-        categories.forEach(cat => {
-            const statItem = document.createElement('div');
-            statItem.className = 'stat-item';
-            
-            const statValue = document.createElement('span');
-            statValue.className = 'stat-value';
-            statValue.style.color = cat.color;
-            statValue.textContent = counts[cat.id];
-            
-            const statLabel = document.createElement('span');
-            statLabel.className = 'stat-label';
-            statLabel.textContent = cat.name;
-            
-            statItem.appendChild(statValue);
-            statItem.appendChild(statLabel);
-            statsContainer.appendChild(statItem);
-        });
-    }
-
-    function saveData() {
-        localStorage.setItem('selectedDays2026', JSON.stringify(selectedDays));
-        localStorage.setItem('calendarCategories2026', JSON.stringify(categories));
-    }
-
-    function setupEventListeners() {
-        addCatBtn.addEventListener('click', () => openEditModal());
-        cancelCatBtn.addEventListener('click', () => modal.classList.remove('active'));
-        
-        saveCatBtn.addEventListener('click', () => {
-            const name = catNameInput.value.trim();
-            const color = catColorInput.value;
-            
-            if (name) {
-                if (editingCategoryId) {
-                    const cat = categories.find(c => c.id === editingCategoryId);
-                    if (cat) {
-                        cat.name = name;
-                        cat.color = color;
-                    }
-                } else {
-                    const newCat = {
-                        id: 'cat-' + Date.now(),
-                        name: name,
-                        color: color
-                    };
-                    categories.push(newCat);
-                    activeCategoryId = newCat.id;
-                }
-                
-                modal.classList.remove('active');
-                renderCategories();
-                renderCalendar(); // Re-render to update day colors if changed
-                saveData();
-            }
-        });
-
-        eraserBtn.addEventListener('click', () => {
-            isEraserMode = !isEraserMode;
-            if (isEraserMode) {
-                eraserBtn.classList.add('active');
-                document.querySelectorAll('.color-item').forEach(i => i.classList.remove('active'));
-            } else {
-                eraserBtn.classList.remove('active');
-                // Back to active category
-                renderCategories();
-            }
-        });
-
-        clearAllBtn.addEventListener('click', () => {
-            if (confirm('¿Borrar todas las selecciones?')) {
-                selectedDays = {};
-                saveData();
-                renderCalendar();
-                updateStats();
-            }
-        });
-
-        document.getElementById('import-btn').addEventListener('click', () => {
-            document.getElementById('import-input').click();
-        });
-
-        document.getElementById('import-input').addEventListener('change', (e) => {
-            const file = e.target.files[0];
-            if (!file) return;
-
-            const reader = new FileReader();
-            reader.onload = (event) => {
-                try {
-                    const importedData = JSON.parse(event.target.result);
-                    if (importedData.selectedDays && importedData.categories) {
-                        if (confirm('Esto reemplazará tus datos actuales. ¿Continuar?')) {
-                            selectedDays = importedData.selectedDays;
-                            categories = importedData.categories;
-                            activeCategoryId = categories[0].id;
-                            
-                            saveData();
-                            renderCategories();
-                            renderCalendar();
-                            updateStats();
-                        }
-                    } else {
-                        alert('El archivo JSON no tiene el formato correcto.');
-                    }
-                } catch (err) {
-                    alert('Error al leer el archivo JSON.');
-                }
-            };
-            reader.readAsText(file);
-            // Reset input so the same file can be imported again if needed
-            e.target.value = '';
-        });
-
-        document.getElementById('export-btn').addEventListener('click', () => {
-            const exportData = {
-                year: 2026,
-                categories: categories,
-                selectedDays: selectedDays
-            };
-            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportData, null, 2));
-            const downloadAnchorNode = document.createElement('a');
-            downloadAnchorNode.setAttribute("href", dataStr);
-            downloadAnchorNode.setAttribute("download", "calendario_2026.json");
-            document.body.appendChild(downloadAnchorNode);
-            downloadAnchorNode.click();
-            downloadAnchorNode.remove();
-        });
-    }
-
-    init();
+    // Initial render of comparator
+    updateComparator();
 });
